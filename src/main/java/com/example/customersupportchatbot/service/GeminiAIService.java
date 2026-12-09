@@ -1,5 +1,7 @@
+
 package com.example.customersupportchatbot.service;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -7,99 +9,85 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.reactive.function.client.WebClient;
 import org.springframework.web.reactive.function.client.WebClientResponseException;
 
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 @Service
 public class GeminiAIService {
 
-	private final WebClient webClient;
-	private final String apiKey;
+    private final WebClient webClient;
+    private final String model;
 
-	public GeminiAIService(@Value("${gemini.api.key}") String apiKey) {
-		this.apiKey = apiKey;
+    public GeminiAIService(
+            @Value("${gemini.api.key}") String apiKey,
+            @Value("${gemini.api.model}") String model) {
 
-		// Create a more robust WebClient
-		this.webClient = WebClient.builder()
-				.baseUrl("https://generativelanguage.googleapis.com")
-				.defaultHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
-				.build();
-	}
+        this.model = model;
 
-	/**
-	 * Generates a response using the Gemini API
-	 *
-	 * @param query The user's query
-	 * @return The response from the model
-	 */
-	public String generateResponse(String query) {
-		try {
-			// Add context for the chatbot
-			String fullPrompt = "You are a helpful customer support chatbot. Provide a concise and friendly response to this customer query: " + query;
+        this.webClient = WebClient.builder()
+                .baseUrl("https://generativelanguage.googleapis.com")
+                .defaultHeader("x-goog-api-key", apiKey)
+                .defaultHeader(
+                        HttpHeaders.CONTENT_TYPE,
+                        MediaType.APPLICATION_JSON_VALUE)
+                .build();
+    }
 
-			// Create the request body with proper structure
-			Map<String, Object> partObject = new HashMap<>();
-			partObject.put("text", fullPrompt);
+    // Existing customer-support functionality
+    public String generateResponse(String query) {
+        String prompt = """
+                You are a helpful customer support chatbot.
+                Provide a concise and friendly response to this customer query:
 
-			Map<String, Object> contentObject = new HashMap<>();
-			contentObject.put("parts", List.of(partObject));
-			contentObject.put("role", "user");
+                %s
+                """.formatted(query);
 
-			Map<String, Object> requestBody = new HashMap<>();
-			requestBody.put("contents", List.of(contentObject));
+        return generateContent(prompt);
+    }
 
-			// Debug: Print the request being sent
-			System.out.println("Sending request to Gemini API:");
-			System.out.println("URL: /v1beta/models/gemini-3.5-flash-lite:generateContent?key=" + apiKey.substring(0, 5) + "...");
-			System.out.println("Request body: " + requestBody);
+    // Reusable method for sending any prompt to Gemini
+    public String generateContent(String prompt) {
 
-			// Make the API request with more detailed error handling
-			Map<String, Object> response = webClient.post()
-					.uri("/v1beta/models/gemini-3.5-flash-lite:generateContent?key={apiKey}", apiKey)
-					.contentType(MediaType.APPLICATION_JSON)
-					.bodyValue(requestBody)
-					.retrieve()
-					.bodyToMono(Map.class)
-					.block();
+        Map<String, Object> requestBody = Map.of(
+                "contents", List.of(
+                        Map.of(
+                                "role", "user",
+                                "parts", List.of(
+                                        Map.of("text", prompt)
+                                )
+                        )
+                )
+        );
 
-			// Debug: Print response structure
-			System.out.println("Response received: " + response);
+        try {
+            JsonNode response = webClient.post()
+                    .uri("/v1beta/models/{model}:generateContent", model)
+                    .bodyValue(requestBody)
+                    .retrieve()
+                    .bodyToMono(JsonNode.class)
+                    .block();
 
-			// Extract the text from the response
-			if (response != null && response.containsKey("candidates")) {
-				List<Map<String, Object>> candidates = (List<Map<String, Object>>) response.get("candidates");
-				if (!candidates.isEmpty()) {
-					Map<String, Object> content = (Map<String, Object>) candidates.get(0).get("content");
-					List<Map<String, Object>> responseParts = (List<Map<String, Object>>) content.get("parts");
-					if (!responseParts.isEmpty()) {
-						return (String) responseParts.get(0).get("text");
-					}
-				}
-			}
+            JsonNode textNode = response == null
+                    ? null
+                    : response.path("candidates")
+                            .path(0)
+                            .path("content")
+                            .path("parts")
+                            .path(0)
+                            .path("text");
 
-			return "I'm sorry, I couldn't process your request.";
+            if (textNode == null || textNode.isMissingNode()
+                    || textNode.isNull()) {
+                throw new IllegalStateException(
+                        "Gemini returned no text response.");
+            }
 
-		} catch (WebClientResponseException e) {
-			// Handle HTTP error responses specifically
-			System.err.println("Error calling Gemini API: " + e.getStatusCode() + " " + e.getStatusText());
-			System.err.println("Response body: " + e.getResponseBodyAsString());
+            return textNode.asText();
 
-			// Return a more informative error message
-			if (e.getStatusCode().value() == 400) {
-				return "I'm sorry, there was an error with the request format (400 Bad Request). Please ensure your API key is correct and try again.";
-			} else if (e.getStatusCode().value() == 401 || e.getStatusCode().value() == 403) {
-				return "I'm sorry, there was an authentication error. Please check your API key.";
-			} else if (e.getStatusCode().value() == 429) {
-				return "I'm sorry, we've hit the rate limit for the Gemini API. Please try again in a minute.";
-			} else {
-				return "I'm sorry, there was an error calling the Gemini API: " + e.getStatusCode() + " " + e.getStatusText();
-			}
-		} catch (Exception e) {
-			// General error handling
-			System.err.println("Unexpected error calling Gemini API: " + e.getMessage());
-			e.printStackTrace();
-			return "I'm sorry, there was an unexpected error processing your request: " + e.getMessage();
-		}
-	}
+        } catch (WebClientResponseException e) {
+            throw new IllegalStateException(
+                    "Gemini API request failed with HTTP "
+                            + e.getStatusCode().value(), e);
+        }
+    }
 }

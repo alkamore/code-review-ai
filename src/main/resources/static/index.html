@@ -1,0 +1,377 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CodeEval AI - Intelligent Code Review</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f4f6fa;
+            color: #202938;
+        }
+
+        header {
+            background: #172554;
+            color: white;
+            padding: 22px 7%;
+        }
+
+        header h1 {
+            margin: 0;
+            font-size: 26px;
+        }
+
+        header p {
+            margin: 7px 0 0;
+            color: #cbd5e1;
+        }
+
+        main {
+            max-width: 1100px;
+            margin: 35px auto;
+            padding: 0 20px;
+        }
+
+        .panel {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 3px 14px rgba(0,0,0,0.06);
+            margin-bottom: 25px;
+        }
+
+        h2 {
+            margin-top: 0;
+        }
+
+        label {
+            display: block;
+            font-weight: bold;
+            margin: 18px 0 8px;
+        }
+
+        select, textarea, input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 7px;
+            font-size: 14px;
+        }
+
+        textarea {
+            min-height: 230px;
+            font-family: Consolas, monospace;
+            line-height: 1.6;
+            resize: vertical;
+        }
+
+        button {
+            margin-top: 20px;
+            background: #2563eb;
+            color: white;
+            border: none;
+            border-radius: 7px;
+            padding: 13px 25px;
+            font-size: 15px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #1d4ed8;
+        }
+
+        button:disabled {
+            background: #94a3b8;
+            cursor: not-allowed;
+        }
+
+        #status {
+            margin-top: 15px;
+            color: #475569;
+        }
+
+        .score-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+            margin: 20px 0;
+        }
+
+        .score-card {
+            background: #eff6ff;
+            padding: 18px;
+            border-radius: 9px;
+            text-align: center;
+        }
+
+        .score-card h3 {
+            margin: 0 0 10px;
+            font-size: 14px;
+            color: #475569;
+        }
+
+        .score {
+            font-size: 30px;
+            font-weight: bold;
+            color: #1d4ed8;
+        }
+
+        .result-section {
+            margin-top: 25px;
+        }
+
+        .result-section h3 {
+            border-bottom: 1px solid #e2e8f0;
+            padding-bottom: 10px;
+        }
+
+        .result-section li {
+            margin: 10px 0;
+            line-height: 1.5;
+        }
+
+        pre {
+            background: #172033;
+            color: #e2e8f0;
+            padding: 18px;
+            border-radius: 8px;
+            overflow-x: auto;
+            white-space: pre-wrap;
+        }
+
+        .complexity {
+            display: flex;
+            gap: 30px;
+            flex-wrap: wrap;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .disclaimer {
+            color: #64748b;
+            font-size: 12px;
+            margin-top: 20px;
+        }
+
+        @media (max-width: 700px) {
+            .score-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h1>CodeEval AI</h1>
+    <p>AI-Powered Software Code Evaluation</p>
+</header>
+
+<main>
+
+    <section class="panel">
+        <h2>Submit Your Code</h2>
+        <p>Analyze source code for correctness, quality, performance and security.</p>
+
+        <label for="language">Programming Language</label>
+        <select id="language">
+            <option value="Java">Java</option>
+        </select>
+
+        <label for="code">Source Code</label>
+        <textarea id="code" placeholder="Paste your Java code here...">public int divide(int a, int b) {
+    return a / b;
+}</textarea>
+
+        <label for="focus">Evaluation Focus</label>
+        <input
+            id="focus"
+            type="text"
+            value="Correctness, security, performance and Java best practices">
+
+        <button id="evaluateButton" onclick="evaluateCode()">
+            Evaluate Code
+        </button>
+
+        <p id="status" role="status" aria-live="polite"></p>
+    </section>
+
+    <section id="results" class="panel hidden">
+        <h2>Code Evaluation Results</h2>
+
+        <div class="score-grid">
+            <div class="score-card">
+                <h3>Correctness</h3>
+                <div class="score" id="correctnessScore">-</div>
+            </div>
+
+            <div class="score-card">
+                <h3>Code Quality</h3>
+                <div class="score" id="qualityScore">-</div>
+            </div>
+
+            <div class="score-card">
+                <h3>Performance</h3>
+                <div class="score" id="performanceScore">-</div>
+            </div>
+
+            <div class="score-card">
+                <h3>Security</h3>
+                <div class="score" id="securityScore">-</div>
+            </div>
+        </div>
+
+        <div class="result-section">
+            <h3>Overall Assessment</h3>
+            <p id="assessment"></p>
+        </div>
+
+        <div class="result-section">
+            <h3>Issues Identified</h3>
+            <ul id="issues"></ul>
+        </div>
+
+        <div class="result-section">
+            <h3>Suggested Improvements</h3>
+            <ul id="suggestions"></ul>
+        </div>
+
+        <div class="result-section">
+            <h3>Complexity Analysis</h3>
+            <div class="complexity">
+                <p>Time: <strong id="timeComplexity"></strong></p>
+                <p>Space: <strong id="spaceComplexity"></strong></p>
+            </div>
+        </div>
+
+        <div class="result-section">
+            <h3>Suggested Corrected Code</h3>
+            <pre><code id="correctedCode"></code></pre>
+        </div>
+
+        <p class="disclaimer">
+            AI-generated assessments are estimates and should be reviewed
+            by a qualified developer. Submitted code is analyzed, not executed.
+        </p>
+    </section>
+
+</main>
+
+<script>
+    async function evaluateCode() {
+        const code = document.getElementById("code").value.trim();
+        const language = document.getElementById("language").value;
+        const focus = document.getElementById("focus").value;
+
+        const button = document.getElementById("evaluateButton");
+        const status = document.getElementById("status");
+        const results = document.getElementById("results");
+
+        if (!code) {
+            status.textContent = "Please enter source code first.";
+            return;
+        }
+
+        button.disabled = true;
+        button.textContent = "Evaluating...";
+        status.textContent = "Sending code to Gemini for analysis...";
+        results.classList.add("hidden");
+
+        try {
+            const response = await fetch("/api/code/evaluate", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    language: language,
+                    code: code,
+                    focus: focus
+                })
+            });
+
+            if (!response.ok) {
+                const errorText = await response.text();
+                throw new Error(
+                    "Server returned HTTP " + response.status +
+                    ": " + errorText
+                );
+            }
+
+            const data = await response.json();
+
+            displayResults(data);
+
+            results.classList.remove("hidden");
+            status.textContent = "Code evaluation completed successfully.";
+
+        } catch (error) {
+            status.textContent = "Evaluation failed: " + error.message;
+        } finally {
+            button.disabled = false;
+            button.textContent = "Evaluate Code";
+        }
+    }
+
+    function displayResults(data) {
+        document.getElementById("correctnessScore").textContent =
+            data.correctnessScore + "/100";
+
+        document.getElementById("qualityScore").textContent =
+            data.codeQualityScore + "/100";
+
+        document.getElementById("performanceScore").textContent =
+            data.performanceScore + "/100";
+
+        document.getElementById("securityScore").textContent =
+            data.securityScore + "/100";
+
+        document.getElementById("assessment").textContent =
+            data.overallAssessment || "No assessment provided.";
+
+        document.getElementById("timeComplexity").textContent =
+            data.timeComplexity || "Not provided";
+
+        document.getElementById("spaceComplexity").textContent =
+            data.spaceComplexity || "Not provided";
+
+        document.getElementById("correctedCode").textContent =
+            data.correctedCode || "No corrected code provided.";
+
+        populateList("issues", data.issues);
+        populateList("suggestions", data.suggestions);
+    }
+
+    function populateList(elementId, items) {
+        const list = document.getElementById(elementId);
+        list.replaceChildren();
+
+        if (!Array.isArray(items) || items.length === 0) {
+            const item = document.createElement("li");
+            item.textContent = "None reported.";
+            list.appendChild(item);
+            return;
+        }
+
+        items.forEach(text => {
+            const item = document.createElement("li");
+            item.textContent = text;
+            list.appendChild(item);
+        });
+    }
+</script>
+
+</body>
+</html>
