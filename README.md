@@ -1,6 +1,6 @@
-# CodeEval AI – AI-Powered Code Evaluator
+# Code Review AI – AI-Powered Code Review
 
-CodeEval AI is an AI-assisted code review application that analyzes source code and provides feedback on correctness, code quality, performance, and security.
+Code Review AI is an AI-assisted code review application that analyzes source code and provides feedback on correctness, code quality, performance, and security.
 
 Built with Java and Spring Boot, the application integrates Google's Gemini API to help developers understand potential code issues, review implementation quality, and explore suggested improvements.
 
@@ -106,8 +106,8 @@ Errors use a consistent JSON shape:
 ### 1. Clone the repository
 
 ```bash
-git clone https://github.com/alkamore/generative-ai-project_custSupport.git
-cd generative-ai-project_custSupport
+git clone https://github.com/alkamore/code-review-ai.git
+cd code-review-ai
 ```
 
 ### 2. Configure the Gemini API key

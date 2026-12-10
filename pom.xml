@@ -9,11 +9,11 @@
 		<relativePath/> <!-- lookup parent from repository -->
 	</parent>
 	<groupId>com.example</groupId>
-	<artifactId>customer-support-chatbot</artifactId>
+	<artifactId>code-review-ai</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
-	<name>customer-support-chatbot</name>
-	<description>Customer Support Chatbot with Gemini AI</description>
-	<url/>
+	<name>code-review-ai</name>
+	<description>AI-powered code review application</description>
+	<url>https://github.com/alkamore/code-review-ai</url>
 	<licenses>
 		<license/>
 	</licenses>
