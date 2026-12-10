@@ -32,15 +32,15 @@ public class ChatbotController {
 	 */
 	@PostMapping("/chat")
 	public ChatResponse chat(@RequestBody ChatRequest request) {
-		// Validate the incoming request
-		if (request.getQuery() == null || request.getQuery().trim().isEmpty()) {
-			return new ChatResponse("Please provide a valid question or message.");
+		if (request == null
+				|| request.getQuery() == null
+				|| request.getQuery().isBlank()) {
+			throw new IllegalArgumentException(
+					"Please provide a valid question or message.");
 		}
 
-		// Get a response from the Gemini AI service
 		String aiResponse = geminiAIService.generateResponse(request.getQuery());
 
-		// Return the response to the client
 		return new ChatResponse(aiResponse);
 	}
 }

@@ -1,12 +1,16 @@
 
 package com.example.customersupportchatbot.service;
 
+import com.example.customersupportchatbot.exception.GeminiApiException;
 import com.fasterxml.jackson.databind.JsonNode;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.codec.DecodingException;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.web.reactive.function.client.WebClient;
+import org.springframework.web.reactive.function.client.WebClientRequestException;
 import org.springframework.web.reactive.function.client.WebClientResponseException;
 
 import java.util.List;
@@ -20,12 +24,14 @@ public class GeminiAIService {
 
     public GeminiAIService(
             @Value("${gemini.api.key}") String apiKey,
+            @Value("${gemini.api.base-url:https://generativelanguage.googleapis.com}")
+            String baseUrl,
             @Value("${gemini.api.model}") String model) {
 
         this.model = model;
 
         this.webClient = WebClient.builder()
-                .baseUrl("https://generativelanguage.googleapis.com")
+                .baseUrl(baseUrl)
                 .defaultHeader("x-goog-api-key", apiKey)
                 .defaultHeader(
                         HttpHeaders.CONTENT_TYPE,
@@ -77,17 +83,31 @@ public class GeminiAIService {
                             .path("text");
 
             if (textNode == null || textNode.isMissingNode()
-                    || textNode.isNull()) {
-                throw new IllegalStateException(
-                        "Gemini returned no text response.");
+                    || textNode.isNull() || textNode.asText().isBlank()) {
+                throw new GeminiApiException(
+                        HttpStatus.BAD_GATEWAY,
+                        "Gemini returned no text response.",
+                        null);
             }
 
             return textNode.asText();
 
         } catch (WebClientResponseException e) {
-            throw new IllegalStateException(
+            throw new GeminiApiException(
+                    HttpStatus.BAD_GATEWAY,
                     "Gemini API request failed with HTTP "
-                            + e.getStatusCode().value(), e);
+                            + e.getStatusCode().value() + ".",
+                    e);
+        } catch (WebClientRequestException e) {
+            throw new GeminiApiException(
+                    HttpStatus.SERVICE_UNAVAILABLE,
+                    "Gemini API is currently unavailable.",
+                    e);
+        } catch (DecodingException e) {
+            throw new GeminiApiException(
+                    HttpStatus.BAD_GATEWAY,
+                    "Gemini returned an invalid response.",
+                    e);
         }
     }
 }

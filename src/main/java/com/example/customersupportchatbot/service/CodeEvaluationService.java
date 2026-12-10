@@ -1,10 +1,16 @@
 
 package com.example.customersupportchatbot.service;
 
+import com.example.customersupportchatbot.exception.GeminiApiException;
 import com.example.customersupportchatbot.model.CodeEvaluationRequest;
 import com.example.customersupportchatbot.model.CodeEvaluationResponse;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+
+import java.util.List;
 
 @Service
 public class CodeEvaluationService {
@@ -36,13 +42,53 @@ public class CodeEvaluationService {
                     .replaceAll("\\s*```\\s*$", "")
                     .trim();
 
-            return objectMapper.readValue(
-                    json, CodeEvaluationResponse.class);
+            CodeEvaluationResponse evaluation = objectMapper
+                    .readerFor(CodeEvaluationResponse.class)
+                    .with(DeserializationFeature
+                            .FAIL_ON_MISSING_CREATOR_PROPERTIES)
+                    .without(DeserializationFeature.ACCEPT_FLOAT_AS_INT)
+                    .readValue(json);
+            validateEvaluationResponse(evaluation);
+            return evaluation;
 
-        } catch (Exception e) {
-            throw new IllegalStateException(
-                    "Unable to evaluate the submitted code.", e);
+        } catch (JsonProcessingException e) {
+            throw new GeminiApiException(
+                    HttpStatus.BAD_GATEWAY,
+                    "Gemini returned an invalid evaluation response.",
+                    e);
         }
+    }
+
+    private void validateEvaluationResponse(
+            CodeEvaluationResponse response) {
+        if (response == null
+                || !isValidScore(response.correctnessScore())
+                || !isValidScore(response.codeQualityScore())
+                || !isValidScore(response.performanceScore())
+                || !isValidScore(response.securityScore())
+                || !hasText(response.overallAssessment())
+                || !hasText(response.correctedCode())
+                || !hasText(response.timeComplexity())
+                || !hasText(response.spaceComplexity())
+                || !containsOnlyText(response.issues())
+                || !containsOnlyText(response.suggestions())) {
+            throw new GeminiApiException(
+                    HttpStatus.BAD_GATEWAY,
+                    "Gemini returned an invalid evaluation response.",
+                    null);
+        }
+    }
+
+    private boolean isValidScore(int score) {
+        return score >= 0 && score <= 100;
+    }
+
+    private boolean hasText(String value) {
+        return value != null && !value.isBlank();
+    }
+
+    private boolean containsOnlyText(List<String> values) {
+        return values != null && values.stream().allMatch(this::hasText);
     }
 
     private void validateRequest(CodeEvaluationRequest request) {

@@ -18,7 +18,7 @@ Built with Java and Spring Boot, the application integrates Google's Gemini API 
 | Technology | Purpose |
 |---|---|
 | Java 21 | Backend development |
-| Spring Boot 3 | REST API and application framework |
+| Spring Boot 3.4.5 | REST API and application framework |
 | Google Gemini API | AI-powered code analysis |
 | Spring WebFlux WebClient | API communication |
 | Maven | Dependency management and build |
@@ -52,7 +52,48 @@ Example request:
 }
 ```
 
-The API returns structured evaluation results, including scores, identified issues, suggestions, corrected code, and complexity estimates.
+The `code` field must contain 1–15,000 characters, and `language` is required. `focus` is optional. The API returns structured evaluation results, including scores, identified issues, suggestions, corrected code, and complexity estimates.
+
+### Customer Support Chat
+
+`POST /api/chatbot/chat`
+
+Example request:
+
+```json
+{
+  "query": "How do I update my account email?"
+}
+```
+
+The response contains the AI-generated answer:
+
+```json
+{
+  "response": "..."
+}
+```
+
+### Health Check
+
+`GET /health` returns a short message when the application is running.
+
+### Error Responses
+
+Errors use a consistent JSON shape:
+
+```json
+{
+  "status": 400,
+  "error": "Bad Request",
+  "message": "..."
+}
+```
+
+- **400 Bad Request:** Invalid input or a missing/malformed JSON request body.
+- **502 Bad Gateway:** Gemini returned an error or an unusable response.
+- **503 Service Unavailable:** The application could not reach Gemini.
+- **500 Internal Server Error:** An unexpected server error occurred; details are logged server-side.
 
 ## Running the Application
 
@@ -65,11 +106,9 @@ The API returns structured evaluation results, including scores, identified issu
 ### 1. Clone the repository
 
 ```bash
-git clone YOUR_GITHUB_REPOSITORY_URL
+git clone https://github.com/alkamore/generative-ai-project_custSupport.git
 cd generative-ai-project_custSupport
 ```
-
-Replace `YOUR_GITHUB_REPOSITORY_URL` with your repository URL.
 
 ### 2. Configure the Gemini API key
 
@@ -87,21 +126,29 @@ Windows PowerShell:
 $env:GEMINI_API_KEY="your-api-key"
 ```
 
-The application reads the key from the environment variable. Never commit API keys or other secrets to GitHub.
+The application reads the key from the environment variable. This PowerShell setting applies only to the current terminal session. Never commit API keys or other secrets to GitHub.
 
-### 3. Build the application
+### 3. Run the tests
+
+```bash
+mvn test
+```
+
+Service integration tests use a local HTTP stub and do not send requests to Gemini.
+
+### 4. Build the application
 
 ```bash
 mvn clean package
 ```
 
-### 4. Start the application
+### 5. Start the application
 
 ```bash
 mvn spring-boot:run
 ```
 
-### 5. Open the application
+### 6. Open the application
 
 Open:
 
@@ -120,8 +167,7 @@ If running in a cloud IDE, use its forwarded port URL for port 8080.
 ## Future Enhancements
 
 - Support additional programming languages.
-- Add automated unit tests for evaluation logic.
-- Improve structured AI response validation.
+- Expand structured AI response validation.
 - Add downloadable code review reports.
 - Introduce static-analysis integration for more deterministic findings.
 
